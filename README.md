@@ -1,0 +1,2 @@
+# GeneradoraQR
+Para generar QR
