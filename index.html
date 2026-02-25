@@ -1,0 +1,348 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>QR Code Generator</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&family=Syne:wght@700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #0a0a0f;
+      --surface: #13131a;
+      --border: #1e1e2a;
+      --text: #e8e8ef;
+      --muted: #6b6b80;
+      --accent: #7c5cfc;
+      --accent-glow: rgba(124, 92, 252, 0.25);
+    }
+
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      font-family: 'DM Sans', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 2rem;
+      position: relative;
+      overflow: hidden;
+    }
+
+    body::before {
+      content: '';
+      position: fixed;
+      top: -50%;
+      left: -50%;
+      width: 200%;
+      height: 200%;
+      background: radial-gradient(ellipse at 30% 20%, rgba(124, 92, 252, 0.06) 0%, transparent 50%),
+                  radial-gradient(ellipse at 70% 80%, rgba(92, 168, 252, 0.04) 0%, transparent 50%);
+      pointer-events: none;
+    }
+
+    .container {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 2.5rem;
+      max-width: 480px;
+      width: 100%;
+      position: relative;
+      z-index: 1;
+      animation: fadeUp 0.6s ease-out;
+    }
+
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(20px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    h1 {
+      font-family: 'Syne', sans-serif;
+      font-size: 1.6rem;
+      font-weight: 800;
+      margin-bottom: 0.3rem;
+      background: linear-gradient(135deg, #e8e8ef 30%, #7c5cfc);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .subtitle {
+      color: var(--muted);
+      font-size: 0.85rem;
+      margin-bottom: 1.8rem;
+    }
+
+    .input-group {
+      margin-bottom: 1.5rem;
+    }
+
+    label {
+      display: block;
+      font-size: 0.75rem;
+      font-weight: 500;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      margin-bottom: 0.5rem;
+    }
+
+    input[type="text"], input[type="color"] {
+      width: 100%;
+      padding: 0.75rem 1rem;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      color: var(--text);
+      font-family: 'DM Sans', sans-serif;
+      font-size: 0.9rem;
+      transition: border-color 0.2s;
+      outline: none;
+    }
+
+    input[type="text"]:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px var(--accent-glow);
+    }
+
+    .color-row {
+      display: flex;
+      gap: 1rem;
+      margin-bottom: 1.5rem;
+    }
+
+    .color-row .input-group { flex: 1; margin-bottom: 0; }
+
+    input[type="color"] {
+      height: 44px;
+      padding: 4px;
+      cursor: pointer;
+    }
+
+    .size-slider {
+      -webkit-appearance: none;
+      width: 100%;
+      height: 6px;
+      background: var(--bg);
+      border-radius: 3px;
+      outline: none;
+      margin-top: 0.3rem;
+    }
+
+    .size-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      width: 18px;
+      height: 18px;
+      background: var(--accent);
+      border-radius: 50%;
+      cursor: pointer;
+      box-shadow: 0 0 8px var(--accent-glow);
+    }
+
+    .size-value {
+      color: var(--muted);
+      font-size: 0.8rem;
+      text-align: right;
+      margin-top: 0.3rem;
+    }
+
+    button {
+      width: 100%;
+      padding: 0.85rem;
+      background: var(--accent);
+      color: #fff;
+      border: none;
+      border-radius: 12px;
+      font-family: 'Syne', sans-serif;
+      font-weight: 700;
+      font-size: 0.95rem;
+      cursor: pointer;
+      transition: all 0.2s;
+      letter-spacing: 0.02em;
+      margin-bottom: 1.5rem;
+    }
+
+    button:hover {
+      background: #6a48e8;
+      box-shadow: 0 4px 20px var(--accent-glow);
+      transform: translateY(-1px);
+    }
+
+    button:active { transform: translateY(0); }
+
+    .qr-output {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 1rem;
+    }
+
+    .qr-canvas-wrapper {
+      padding: 1.2rem;
+      border-radius: 16px;
+      background: repeating-conic-gradient(#e0e0e0 0% 25%, #fff 0% 50%) 50% / 16px 16px;
+      border: 1px solid var(--border);
+      display: none;
+    }
+
+    #qrCanvas {
+      display: block;
+      border-radius: 4px;
+    }
+
+    .download-btn {
+      background: transparent;
+      border: 1px solid var(--border);
+      color: var(--text);
+      font-size: 0.85rem;
+      padding: 0.65rem 1.5rem;
+      width: auto;
+      display: none;
+    }
+
+    .download-btn:hover {
+      border-color: var(--accent);
+      background: rgba(124, 92, 252, 0.08);
+      box-shadow: none;
+    }
+
+    .checkerboard-note {
+      color: var(--muted);
+      font-size: 0.72rem;
+      text-align: center;
+      display: none;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>QR Code Generator</h1>
+    <p class="subtitle">Genera códigos QR con fondo transparente</p>
+
+    <div class="input-group">
+      <label>URL / Texto</label>
+      <input type="text" id="urlInput" value="https://www.facebook.com/share/r/182SsDCnWH/" placeholder="Ingresa una URL o texto">
+    </div>
+
+    <div class="color-row">
+      <div class="input-group">
+        <label>Color del QR</label>
+        <input type="color" id="fgColor" value="#000000">
+      </div>
+      <div class="input-group">
+        <label>Tamaño (px)</label>
+        <input type="range" class="size-slider" id="sizeSlider" min="128" max="1024" value="512" step="64">
+        <div class="size-value" id="sizeValue">512px</div>
+      </div>
+    </div>
+
+    <button onclick="generateQR()">Generar QR</button>
+
+    <div class="qr-output">
+      <div class="qr-canvas-wrapper" id="qrWrapper">
+        <canvas id="qrCanvas"></canvas>
+      </div>
+      <p class="checkerboard-note" id="checkerNote">El patrón de cuadros indica transparencia. El PNG descargado tendrá fondo transparente.</p>
+      <button class="download-btn" id="downloadBtn" onclick="downloadQR()">⬇ Descargar PNG transparente</button>
+    </div>
+  </div>
+
+  <script>
+    const sizeSlider = document.getElementById('sizeSlider');
+    const sizeValue = document.getElementById('sizeValue');
+    sizeSlider.addEventListener('input', () => {
+      sizeValue.textContent = sizeSlider.value + 'px';
+    });
+
+    function generateQR() {
+      const url = document.getElementById('urlInput').value.trim();
+      if (!url) return;
+
+      const size = parseInt(sizeSlider.value);
+      const fgColor = document.getElementById('fgColor').value;
+      const canvas = document.getElementById('qrCanvas');
+      const wrapper = document.getElementById('qrWrapper');
+      const downloadBtn = document.getElementById('downloadBtn');
+      const checkerNote = document.getElementById('checkerNote');
+
+      // Create a temporary div for QRCode.js
+      const tempDiv = document.createElement('div');
+      document.body.appendChild(tempDiv);
+
+      // Clear previous
+      while (tempDiv.firstChild) tempDiv.removeChild(tempDiv.firstChild);
+
+      new QRCode(tempDiv, {
+        text: url,
+        width: size,
+        height: size,
+        colorDark: fgColor,
+        colorLight: "#ffffff",
+        correctLevel: QRCode.CorrectLevel.H
+      });
+
+      // QRCode.js renders async, wait a bit
+      setTimeout(() => {
+        const img = tempDiv.querySelector('img') || tempDiv.querySelector('canvas');
+        if (!img) { document.body.removeChild(tempDiv); return; }
+
+        const srcCanvas = document.createElement('canvas');
+        srcCanvas.width = size;
+        srcCanvas.height = size;
+        const ctx = srcCanvas.getContext('2d');
+
+        const drawImage = () => {
+          ctx.drawImage(img, 0, 0, size, size);
+          const imageData = ctx.getImageData(0, 0, size, size);
+          const data = imageData.data;
+
+          // Make white pixels transparent
+          for (let i = 0; i < data.length; i += 4) {
+            const r = data[i], g = data[i+1], b = data[i+2];
+            // If pixel is white or near-white, make transparent
+            if (r > 240 && g > 240 && b > 240) {
+              data[i+3] = 0; // alpha = 0
+            }
+          }
+
+          // Draw to visible canvas
+          canvas.width = size;
+          canvas.height = size;
+          const outCtx = canvas.getContext('2d');
+          outCtx.putImageData(imageData, 0, 0);
+
+          wrapper.style.display = 'block';
+          downloadBtn.style.display = 'inline-block';
+          checkerNote.style.display = 'block';
+
+          document.body.removeChild(tempDiv);
+        };
+
+        if (img.tagName === 'IMG') {
+          if (img.complete) { drawImage(); }
+          else { img.onload = drawImage; }
+        } else {
+          drawImage();
+        }
+      }, 300);
+    }
+
+    function downloadQR() {
+      const canvas = document.getElementById('qrCanvas');
+      const link = document.createElement('a');
+      link.download = 'qr-code-transparent.png';
+      link.href = canvas.toDataURL('image/png');
+      link.click();
+    }
+
+    // Generate on load
+    window.addEventListener('load', () => {
+      setTimeout(generateQR, 200);
+    });
+  </script>
+</body>
+</html>
